@@ -87,9 +87,17 @@ class TinyRNN:
         h = self.initial_state()
         last = BOS_ID
         for token_id in [BOS_ID, *prompt_ids]:
-            h = self._step_single(token_id, h)
+            h = self.prefill_step(token_id, h)
             last = token_id
         return h, last
+
+    def prefill_step(self, token_id: int, h: np.ndarray) -> np.ndarray:
+        """预填的单步推进；引擎据此把长提示词切成可调度的片段。
+
+        与 ``prefill`` 内部逐步调用的是同一算子，因此分片预填与一次性
+        预填的隐状态逐位一致，生成结果不受调度方式影响。
+        """
+        return self._step_single(token_id, h)
 
     def _step_single(self, token_id: int, h: np.ndarray) -> np.ndarray:
         x = self.embed[token_id]
